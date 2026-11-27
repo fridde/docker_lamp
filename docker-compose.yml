@@ -1,0 +1,65 @@
+services:
+    webserver:
+        build:
+            context: ./server
+        container_name: apache-with-php
+        restart: "always"
+        ports:
+            - "80:80"
+            - "443:443"
+        volumes:
+            - ${DOCUMENT_ROOT-./www}:/var/www/html:rw
+            - ./config/php.ini:/usr/local/etc/php/php.ini
+            - ./config/ssl:/etc/apache2/ssl/
+            - ./config/vhosts:/etc/apache2/sites-enabled
+        environment:
+            APACHE_DOCUMENT_ROOT: "/var/www/html"
+            PMA_PORT: 8080
+            SERVER_NAME: ${SERVER_NAME}
+            MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+            MYSQL_USER: ${MYSQL_USER}
+            MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+            MYSQL_DATABASE: ${MYSQL_DATABASE}
+            HOST_MACHINE_MYSQL_PORT: 3306
+            XDEBUG_CONFIG: "client_host=host.docker.internal remote_port=9003"
+        extra_hosts:
+            - "host.docker.internal:host-gateway"
+    database:
+        image: "mariadb:11.4-ubi"
+        container_name: database
+        restart: "always"
+        ports:
+            - "127.0.0.1:3306:3306"
+        volumes:
+            - ${MYSQL_DATA_DIR-./data/mysql}:/var/lib/mysql
+        environment:
+            MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+            MYSQL_DATABASE: ${MYSQL_DATABASE}
+            MYSQL_USER: ${MYSQL_USER}
+            MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+
+    phpmyadmin:
+        image: phpmyadmin
+        container_name: phpmyadmin
+        depends_on:
+            - database
+        environment:
+            PMA_HOST: database
+            PMA_PORT: 3306
+            PMA_USER: root
+            PMA_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+            MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+            MYSQL_USER: ${MYSQL_USER}
+            MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+        ports:
+            - "8080:80"
+            - "443:443"
+        volumes:
+            - ./config/php/php.ini:/usr/local/etc/php/conf.d/php-phpmyadmin.ini
+    mailhog:
+        image: mailhog/mailhog
+        container_name: mailhog
+        ports:
+            - "127.0.0.1:1025:1025"
+            - "127.0.0.1:8025:8025"
+
